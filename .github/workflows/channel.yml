@@ -1,0 +1,30 @@
+name: Velide Windows
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 5 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: indice-stabile
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'DevvoLazza/Velide-Releases' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Leggi soltanto i file del commit verificato
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for file in publish.mjs channel.json; do
+            gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=$GITHUB_SHA" --jq .content | base64 --decode > "$file"
+          done
+      - name: Verifica rilascio immutabile e rinnova il canale
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VELIDE_TIMESTAMP: ${{ secrets.VELIDE_TIMESTAMP }}
+        run: node publish.mjs
